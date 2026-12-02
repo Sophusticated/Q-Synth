@@ -44,28 +44,24 @@ def goal_parities(phase_polynomial, num_qubits):
         parity_names: PDDL object names, one per distinct rotation
         init_lines: '(in qI pN)' facts for :init
         goal_lines: '(done pN)' literals for :goal
-        parity_thetas: from parity name to its accumulated phase, for the
-            human-readable comment in :init
         parity_ks: from parity name to its phase as a multiple of pi/4 (mod 8),
             used for computing costs and decoding the circuit
     """
     parity_names = []
     init_lines = []
     goal_lines = []
-    parity_thetas = {}
     parity_ks = {}
     init_lines.append("\n;; Static Parities:\n")
     for idx, (parity_vector, theta) in enumerate(phase_polynomial.items()):
         p_name = f"p{idx}"
         parity_names.append(p_name)
-        parity_thetas[p_name] = theta
         parity_ks[p_name] = theta_to_k(theta)
         init_lines.append(f"; {p_name}: theta={theta}\n")
         for qubit_id in range(num_qubits):
             if parity_vector[qubit_id]:
                 init_lines.append(f"(in q{qubit_id} {p_name})\n")
         goal_lines.append(f"(done {p_name})")
-    return parity_names, init_lines, goal_lines, parity_thetas, parity_ks
+    return parity_names, init_lines, goal_lines, parity_ks
 
 
 def detect_triangles(phase_polynomial, parity_names, parity_ks, cs_cost, csdg_cost, cz_cost):
@@ -74,7 +70,7 @@ def detect_triangles(phase_polynomial, parity_names, parity_ks, cs_cost, csdg_co
     c's phase can be done in a single 2-qubit gate on the wires holding a and b. 
 
     Which gate that is depends only on c's k (mod 4):
-        k mod 4 == 0: (skip)
+        k mod 4 == 0: no 2-qubit gate needed - "fold" c's phase into a and b for free
         k mod 4 == 1: CSdg
         k mod 4 == 2: CZ
         k mod 4 == 3: CS
@@ -83,8 +79,8 @@ def detect_triangles(phase_polynomial, parity_names, parity_ks, cs_cost, csdg_co
 
     Any given 3 parities hav 3 possible triangle values, all of which are checked
 
-    Returns a dict {"cs": [...], "csdg": [...], "cz": [...]} where each entry is
-    a list of (wire_a, wire_b, implicit, cost) tuples.
+    Returns a dict {"cs": [...], "csdg": [...], "cz": [...], "fold": [...]} where
+    each entry is a list of (wire_a, wire_b, implicit, cost) tuples.
     """
     vector_of = {}
     name_of = {}
@@ -92,10 +88,10 @@ def detect_triangles(phase_polynomial, parity_names, parity_ks, cs_cost, csdg_co
         vector_of[parity_names[idx]] = parity_vector
         name_of[parity_vector] = parity_names[idx]
 
-    gate_by_residue = {1: "csdg", 2: "cz", 3: "cs"}
-    base_cost_of = {"cs": cs_cost, "csdg": csdg_cost, "cz": cz_cost}
+    gate_by_residue = {0: "fold", 1: "csdg", 2: "cz", 3: "cs"}
+    base_cost_of = {"cs": cs_cost, "csdg": csdg_cost, "cz": cz_cost, "fold": 0}
 
-    triangles = {"cs": [], "csdg": [], "cz": []}
+    triangles = {"cs": [], "csdg": [], "cz": [], "fold": []}
     seen = set()
 
     for i in range(len(parity_names)):
@@ -118,9 +114,7 @@ def detect_triangles(phase_polynomial, parity_names, parity_ks, cs_cost, csdg_co
                     continue
                 seen.add(key)
 
-                gate = gate_by_residue.get(parity_ks[implicit] % 4)
-                if gate is None:
-                    continue
+                gate = gate_by_residue[parity_ks[implicit] % 4]
 
                 leftover_a = (parity_ks[wire_a] + parity_ks[implicit]) % 2
                 leftover_b = (parity_ks[wire_b] + parity_ks[implicit]) % 2
@@ -135,7 +129,7 @@ def generate_problem_specification(goal_matrix, phase_polynomial, options, num_q
     pddl_lines.append("(define (problem instance)\n")
     pddl_lines.append("  (:domain CnotplusT-Synthesis)\n")
 
-    parity_names, parity_init_lines, parity_goal_lines, parity_thetas, parity_ks = goal_parities(
+    parity_names, parity_init_lines, parity_goal_lines, parity_ks = goal_parities(
         phase_polynomial, num_qubits
     )
 

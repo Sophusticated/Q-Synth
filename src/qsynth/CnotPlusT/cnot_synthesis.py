@@ -54,7 +54,7 @@ def extract_circuit(plan, t, options, num_qubits, parity_ks):
         elif cur_action[0] == "t":
             p_name = cur_action[2]
             add_phase(opt_circuit, qubit1, parity_ks[p_name])
-        elif cur_action[0] in ("cs", "csdg", "cz"):
+        elif cur_action[0] in ("cs", "csdg", "cz", "fold"):
             qubit2 = int(cur_action[2][1:])
             a_name, b_name, c_name = cur_action[3], cur_action[4], cur_action[5]
             k_a, k_b, k_c = parity_ks[a_name], parity_ks[b_name], parity_ks[c_name]
@@ -64,8 +64,9 @@ def extract_circuit(plan, t, options, num_qubits, parity_ks):
                 opt_circuit.cs(qubit1, qubit2)
             elif cur_action[0] == "csdg":
                 opt_circuit.csdg(qubit1, qubit2)
-            else:
+            elif cur_action[0] == "cz":
                 opt_circuit.cz(qubit1, qubit2)
+            # "fold": no 2-qubit gate - c's phase is fully absorbed above
         else:
             raise ValueError(f"Unsupported action in plan: {cur_action[0]}")
     return opt_circuit, {}
