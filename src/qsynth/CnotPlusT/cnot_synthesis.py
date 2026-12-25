@@ -27,9 +27,9 @@ from qsynth.CnotPlusT.options import Options as op
 from qsynth.Utilities.result import MappingResult
 
 
-# Applies a phase of k*(pi/4) on qubit q, using the fewest gates: Z/S cover the
-# even part of k for free (Clifford), and at most one T covers the odd part.
-# We never emit Tdg, by choice: an odd k always becomes one T, never one Tdg.
+# Applies a phase of k*(pi/4) on qubit q, using the lowest T-cost: Z/S cover the
+# even part of k, and at most one T for the odd part.
+# We never emit Tdg, so odd K is a T gate.
 def add_phase(circ, q, k):
     k %= 8
     if k & 4:
@@ -66,7 +66,7 @@ def extract_circuit(plan, t, options, num_qubits, parity_ks):
                 opt_circuit.csdg(qubit1, qubit2)
             elif cur_action[0] == "cz":
                 opt_circuit.cz(qubit1, qubit2)
-            # "fold": no 2-qubit gate - c's phase is fully absorbed above
+            # "fold", no 2-qubit gate needed
         else:
             raise ValueError(f"Unsupported action in plan: {cur_action[0]}")
     return opt_circuit, {}

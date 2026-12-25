@@ -29,14 +29,12 @@
 (= (tcost p1) 1)
 (= (tcost p2) 1)
 
-;; Triangle: p0,p1,p2 (p2 = p0 xor p1) can be resolved together by a single
-;; cs gate on whichever qubits hold p0 and p1, instead of ever routing p2
-;; onto a wire of its own. This cost (2) is illustrative - in a real
-;; problem it's computed from the actual phases by detect_triangles.
+;; Triangle can be resolved together by a single
+;; cs gate on the wires holding p0 and p1, without having p2 on any wire.
 (cs-triangle p0 p1 p2)
 (= (cs-cost p0 p1 p2) 2)
 
-;; No need to mention that the done predicate is false since it defaults to that
+;; Done predicate defaults to false
 ;; Goal is just identity matrix
 )
 (:goal

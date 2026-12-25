@@ -70,7 +70,7 @@ def detect_triangles(phase_polynomial, parity_names, parity_ks, cs_cost, csdg_co
     c's phase can be done in a single 2-qubit gate on the wires holding a and b. 
 
     Which gate that is depends only on c's k (mod 4):
-        k mod 4 == 0: no 2-qubit gate needed - "fold" c's phase into a and b for free
+        k mod 4 == 0: no 2-qubit gate needed - "fold" c's phase into a and b
         k mod 4 == 1: CSdg
         k mod 4 == 2: CZ
         k mod 4 == 3: CS
@@ -163,13 +163,12 @@ def generate_problem_specification(goal_matrix, phase_polynomial, options, num_q
 
     pddl_lines = pddl_lines + parity_init_lines
 
-    # Per-parity T cost: a parity has an extra T cost, which is k mod 2 (since S and Z are free)
+    # Per-parity T cost: Extra T cost for k mod 2 on the individual parities.
     pddl_lines.append("\n;; Per-parity T cost:\n")
     for p_name in parity_names:
         pddl_lines.append(f"(= (tcost {p_name}) {parity_ks[p_name] % 2})\n")
 
-    # Triangle facts: parities {a, b, c=a^b} that can be resolved together by a
-    # single 2-qubit gate on the wires holding a and b.
+    # Triangle facts: parities {a, b, c=a xor b} which can be resolved by a gadget.
     pddl_lines.append("\n;; Triangles:\n")
     for gate, entries in triangles.items():
         for wire_a, wire_b, implicit, cost in entries:
