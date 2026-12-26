@@ -133,10 +133,13 @@ def generate_problem_specification(goal_matrix, phase_polynomial, options, num_q
         phase_polynomial, num_qubits
     )
 
-    triangles = detect_triangles(
-        phase_polynomial, parity_names, parity_ks,
-        options.cs_cost, options.csdg_cost, options.cz_cost,
-    )
+    if options.enable_gadgets:
+        triangles = detect_triangles(
+            phase_polynomial, parity_names, parity_ks,
+            options.cs_cost, options.csdg_cost, options.cz_cost,
+        )
+    else:
+        triangles = {"cs": [], "csdg": [], "cz": [], "fold": []}
 
     # generating objects for rows/columns and for parities:
     qubits = ""
@@ -155,11 +158,6 @@ def generate_problem_specification(goal_matrix, phase_polynomial, options, num_q
     for i in range(num_qubits):
         cells += f"(X q{i} q{i})\n"
     pddl_lines.append(cells)
-
-    # If coupling graph is given then we add it to the initial state:
-    if options.coupling_graph:
-        for edge in options.coupling_graph:
-            pddl_lines.append(f"  (connected q{edge[0]} q{edge[1]})\n")
 
     pddl_lines = pddl_lines + parity_init_lines
 

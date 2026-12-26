@@ -121,6 +121,7 @@ def set_options(
     cs_cost=2,
     csdg_cost=2,
     cz_cost=0,
+    enable_gadgets=True,
 ):
     options = op()
     options.verbose = verbose
@@ -134,6 +135,7 @@ def set_options(
     options.cs_cost = cs_cost
     options.csdg_cost = csdg_cost
     options.cz_cost = cz_cost
+    options.enable_gadgets = enable_gadgets
 
     # find Benchmarks and Domains,
     source_location = os.path.dirname(cs.__file__)
@@ -217,10 +219,11 @@ def cnot_optimization(
     cs_cost=2,
     csdg_cost=2,
     cz_cost=0,
+    enable_gadgets=True,
 ):
     options = set_options(
         encoding, planner, time, minimization, verbose, coupling_graph,
-        cnot_cost, cs_cost, csdg_cost, cz_cost,
+        cnot_cost, cs_cost, csdg_cost, cz_cost, enable_gadgets,
     )
     #We track the linear matrix and the phase polynomial separately (instead of Clifford as seen in CNOT):
     goal_matrix, phase_polynomial = get_goal_matrix_and_phase_polynomial_from_cnot_rz_circuit(
@@ -257,6 +260,7 @@ def cnot_optimization_from_file(
     cs_cost=2,
     csdg_cost=2,
     cz_cost=0,
+    enable_gadgets=True,
 ):
     circuit = QuantumCircuit.from_qasm_file(circuit_in)
     if not coupling_graph_check(circuit, coupling_graph):
@@ -264,7 +268,7 @@ def cnot_optimization_from_file(
         exit(-1)
     return cnot_optimization(
         circuit, encoding, planner, time, minimization, verbose, coupling_graph,
-        cnot_cost, cs_cost, csdg_cost, cz_cost,
+        cnot_cost, cs_cost, csdg_cost, cz_cost, enable_gadgets,
     )
 
 '''
